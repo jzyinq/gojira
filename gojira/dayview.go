@@ -172,6 +172,20 @@ func fetchWorklogs(force bool) {
 	}
 }
 
+// confirmDeleteWorklog asks for confirmation and deletes the worklog only when the user agrees.
+func (d *DayView) confirmDeleteWorklog(wi *WorklogIssue) {
+	question := fmt.Sprintf("Delete worklog %s (%s)?", wi.Issue.Key, FormatTimeSpent(wi.Worklog.TimeSpentSeconds))
+	app.ui.confirmView.Confirm(question, app.ui.app.GetFocus(), func() {
+		app.ui.loaderView.WithLoader("Deleting worklog...", func() error {
+			if err := app.workLogs.Delete(wi.Worklog); err != nil {
+				return err
+			}
+			d.updateAll()
+			return nil
+		})
+	})
+}
+
 // updateAll updates the day view, calendar, and summary in one call
 func (d *DayView) updateAll() {
 	d.update()
@@ -237,14 +251,11 @@ func (d *DayView) update() {
 	d.worklogList.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyDelete:
-			app.ui.loaderView.WithLoader("Deleting worklog...", func() error {
-				row, _ := d.worklogList.GetSelection()
-				if err := app.workLogs.Delete(logs[row].Worklog); err != nil {
-					return err
-				}
-				d.updateAll()
-				return nil
-			})
+			row, _ := d.worklogList.GetSelection()
+			if row >= 0 && row < len(logs) {
+				d.confirmDeleteWorklog(logs[row])
+			}
+			return nil
 		default:
 		}
 		return controlCalendar(event)
@@ -445,13 +456,7 @@ func NewUpdateWorklogForm(d *DayView, workLogIssues []*WorklogIssue, row int) *t
 	}
 
 	deleteWorklog := func() {
-		app.ui.loaderView.WithLoader("Deleting worklog...", func() error {
-			if err := app.workLogs.Delete(workLogIssues[row].Worklog); err != nil {
-				return err
-			}
-			d.updateAll()
-			return nil
-		})
+		d.confirmDeleteWorklog(workLogIssues[row])
 	}
 
 	form = tview.NewForm().
