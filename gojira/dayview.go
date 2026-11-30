@@ -172,6 +172,17 @@ func fetchWorklogs(force bool) {
 	}
 }
 
+// formFocusIsInput reports whether the form element that currently has focus is a text input field.
+// Used to decide whether the Delete key should edit the input's text instead of deleting the worklog.
+func formFocusIsInput(form *tview.Form) bool {
+	item, button := form.GetFocusedItemIndex()
+	if button >= 0 || item < 0 {
+		return false
+	}
+	_, isInput := form.GetFormItem(item).(*tview.InputField)
+	return isInput
+}
+
 // confirmDeleteWorklog asks for confirmation and deletes the worklog only when the user agrees.
 func (d *DayView) confirmDeleteWorklog(wi *WorklogIssue) {
 	question := fmt.Sprintf("Delete worklog %s (%s)?", wi.Issue.Key, FormatTimeSpent(wi.Worklog.TimeSpentSeconds))
@@ -472,6 +483,10 @@ func NewUpdateWorklogForm(d *DayView, workLogIssues []*WorklogIssue, row int) *t
 	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyDelete:
+			// While an input field has focus, let Delete edit its text instead of deleting the worklog
+			if formFocusIsInput(form) {
+				return event
+			}
 			deleteWorklog()
 			return nil
 		case tcell.KeyEscape:

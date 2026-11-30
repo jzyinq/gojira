@@ -4,8 +4,41 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rivo/tview"
 	"github.com/stretchr/testify/assert"
 )
+
+func TestFormFocusIsInput(t *testing.T) {
+	form := tview.NewForm().
+		AddInputField("Time spent", "1h", 20, nil, nil).
+		AddInputField("Description", "", 30, nil, nil).
+		AddButton("Update", func() {}).
+		AddButton("Delete", func() {}).
+		AddButton("Cancel", func() {})
+
+	// Hand focus to the form the way tview.Application does it.
+	var delegate func(p tview.Primitive)
+	delegate = func(p tview.Primitive) { p.Focus(delegate) }
+	form.Focus(delegate)
+
+	t.Run("Delete is handled by focused input field", func(t *testing.T) {
+		assert.True(t, formFocusIsInput(form)) // "Time spent" focused by default
+		form.SetFocus(1)
+		assert.True(t, formFocusIsInput(form)) // "Description" focused
+	})
+
+	t.Run("Delete hotkey stays active on buttons", func(t *testing.T) {
+		form.SetFocus(3) // "Delete" button
+		assert.False(t, formFocusIsInput(form))
+		form.SetFocus(2) // "Update" button
+		assert.False(t, formFocusIsInput(form))
+	})
+
+	t.Run("Delete returns to text editing after visiting a button", func(t *testing.T) {
+		form.SetFocus(0)
+		assert.True(t, formFocusIsInput(form))
+	})
+}
 
 func TestValidateTimeSpentInput(t *testing.T) {
 	t.Run("accepts empty input", func(t *testing.T) {
