@@ -32,8 +32,8 @@ for it.
 
 ## Installation
 
-[Check releases page](https://github.com/jzyinq/gojira/releases)
-or clone repository and run `make install`.
+Download a binary for Linux or macOS from the [releases page](https://github.com/jzyinq/gojira/releases),
+or clone the repository and run `make install`.
 
 ## Configuration
 
@@ -66,51 +66,39 @@ https://<INSTANCE>.atlassian.net/jira/people/<ACCOUNT_ID>
 
 Just remember to urldecode it. Save it and you should ready to go!
 
-## [Changelog](./CHANGELOG.md)
+### User config file
 
-## Todo list
-- [ ] Color legend for calendar
-- [ ] Fetch holidays for other years than current
-- [ ] Refactor ShowError focus return
-- [ ] Open issue in modal if it's the only result?
-- [ ] Prompt `are you sure want to exit` on escape key
-- [ ] Enter key should save worklog if it's focused
-- [ ] Add shortcut hints to the bottom of the screen or along sections
-- [ ] delete worklog through simple cli version for today
-- [ ] ticket status change prompt after logging time
-- [ ] tests
-- [ ] godtools cli semantics update
-  - `gojira log -i TICKET` -> `gojira log -i TICKET`
-  - `gojira log -i TICKET -t 1h30m`
-  - `gojira` -> `gojira recent`
-  - `gojira` -> `gojira --help`
-- [x] `shift+arrow` for jumping between months instead of days
-- [x] trigger ui updates after worklog change more efficiently
-- [x] unify workLogs and worklogsIssues structs - use one for both
-- [x] Reduce jira/tempo spaghetti and unnecessary structs and functions
-- [x] cli version does not update worklogs if they exist already
-  - [x] fetch worklogs from current day and propose them for selection
-- [x] Add worklogs from ui
-- [x] gojira worklog delete option
-- [x] recent jira task list for easy time logging
-- [x] delete worklogs
-- [x] error handling
-- [x] call for worklogs for whole ~week~ month instead of day
-- [x] show calendar with colorized dates
-    - fix colors git
-    - [x] show by colors if worklog is incomplete/full/overhours for date-
-- [x] accept full jira url in `gojira log` and scrap issue key from it
-- [x] prompt validation
-- [x] while logging time check if worklog exists - if yes, append logged time (config.UpdateExistingWorkLog)
-- [x] cli help arguments & better handling
-- [x] more details on worklog list - goroutine details fetching?
-- [x] interactive edit worklog prompt
-- [x] detect git branch name (jira ticket)
-- [x] display todays logged working hours
-- [x] NewWorklog view - add input for date and date period optionally
-- [x] Remove app.ui.flex from the picture
-- [x] Hour summary to present day without counting worklogs from the future
-- [x] While deleting freshly set worklog, fetch it's data from jira to delete it properly - currently there is:
-  ```
-  The worklog has either been deleted or you no longer have permission to view it
-  ```
+Optional settings live in `~/.config/gojira/config.yaml` (`$XDG_CONFIG_HOME/gojira/config.yaml` if set).
+gojira works without it.
+
+```yaml
+# Time logged on these issues is left out of the total in the worklogs summary,
+# e.g. for meetings or absences tracked as Jira issues.
+excludedIssues:
+  - TICKET-123
+```
+
+## Development
+
+```bash
+make build   # build to dist/gojira
+make tests   # run tests with coverage
+make fixer   # run golangci-lint
+```
+
+Debug logs are written to `/tmp/gojira.log`.
+
+## Releasing
+
+1. Tag the commit on `master` with a semver version with a `v` prefix, and push the tag: `git tag v1.2.3 && git push origin v1.2.3`.
+2. The release workflow builds Linux and macOS binaries, sets the version shown by `gojira`,
+   and publishes a GitHub Release with generated notes.
+3. Edit the release description on GitHub to summarize the changes. It is the changelog.
+
+## Changelog
+
+See [releases](https://github.com/jzyinq/gojira/releases).
+
+## License
+
+[MIT](./LICENSE)

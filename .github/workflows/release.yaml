@@ -1,7 +1,7 @@
 name: Release
 on:
   push:
-    tags: [ "**" ]
+    tags: [ "v*" ]
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -16,12 +16,10 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - name: Update project version if cmd/version.go exists
+      - name: Set project version from the tag (v1.2.3 -> 1.2.3)
         shell: bash
         run: |
-          if [ -f "gojira/version.go" ]; then
-            printf "package gojira\n\nconst projectVersion = \"$(echo $GITHUB_REF | cut -d / -f 3)\"" > gojira/version.go
-          fi
+          printf 'package gojira\n\nconst projectVersion = "%s"\n' "${GITHUB_REF_NAME#v}" > gojira/version.go
       - name: Build binary (linux/amd64)
         shell: bash
         run: |
