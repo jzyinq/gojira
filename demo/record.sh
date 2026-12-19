@@ -18,10 +18,12 @@ case $(date -u +%u) in
   6) back=1 ;;
   7) back=2 ;;
 esac
-workday=$(date -u -d "$today - $back day" +%F)
+# GNU date, or BSD date on macOS
+workday=$(date -u -d "$today - $back day" +%F 2>/dev/null || date -u -v-"${back}"d +%F)
 left=""
 if [ "$back" -gt 0 ]; then left="Hide\nSleep 2s\nLeft@500ms $back\nSleep 1s\nShow"; fi
-sed "s/^#BACK\$/$left/" demo/worklogs.tape > "$build/worklogs.tape"
+# awk, because BSD sed does not turn \n into a newline
+awk -v left="$left" '$0 == "#BACK" { print left; next } { print }' demo/worklogs.tape > "$build/worklogs.tape"
 cp demo/log.tape "$build/log.tape"
 
 record() { # tape, partially logged day
@@ -40,7 +42,9 @@ record() { # tape, partially logged day
       export PATH="/vhs/dist/demo:$PATH"
       mockapi -day "$1" & sleep 1
       vhs "dist/demo/$0.tape"
-      chown "$OWNER" docs/*.gif docs/*.png' "$1" "$2"
+      status=$?
+      chown "$OWNER" docs/*.gif docs/*.png
+      exit "$status"' "$1" "$2"
 }
 
 record worklogs "$workday"

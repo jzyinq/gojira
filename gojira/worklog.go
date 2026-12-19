@@ -85,15 +85,16 @@ func (wl *Worklogs) LogsOnDate(date *time.Time) ([]*Worklog, error) {
 	return logsOnDate, nil
 }
 
-// findWorklogByIssue returns the first worklog of the issue, or nil.
+// findWorklogsByIssue returns all worklogs of the issue.
 // Worklogs only know the numeric issue ID, not the key.
-func findWorklogByIssue(worklogs []*Worklog, issue Issue) *Worklog {
+func findWorklogsByIssue(worklogs []*Worklog, issue Issue) []*Worklog {
+	var found []*Worklog
 	for _, log := range worklogs {
 		if strconv.Itoa(log.Issue.Id) == issue.Id {
-			return log
+			found = append(found, log)
 		}
 	}
-	return nil
+	return found
 }
 
 func GetIssuesWithWorklogs(worklogs []*Worklog) ([]Issue, error) {

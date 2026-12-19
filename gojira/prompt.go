@@ -41,17 +41,43 @@ func newDescriptionInput(description *string) *huh.Input {
 		Value(description)
 }
 
-func IssueWorklogForm(issues []Issue, worklogs []*Worklog) (Issue, string, string, error) {
-	formOptions := make([]huh.Option[Issue], len(issues))
-	for i, issue := range issues {
-		timeSpent := ""
-		worklog := findWorklogByIssue(worklogs, issue)
-		if worklog != nil {
-			timeSpent = FormatTimeSpent(worklog.TimeSpentSeconds)
-		}
-		formOptions[i] = huh.NewOption(fmt.Sprintf("%-8s %-10s - %s", timeSpent, issue.Key, issue.Fields.Summary), issue)
+// validateTimeSpent checks that the whole input is a time like 1h30m and is more than zero.
+func validateTimeSpent(timeSpent string) error {
+	if !timeSpentValidationRegex.MatchString(timeSpent) || TimeSpentToSeconds(timeSpent) == 0 {
+		return fmt.Errorf("invalid time spent %q - try 1h / 1h30m / 30m", timeSpent)
 	}
-	chosenIssue := Issue{}
+	return nil
+}
+
+// issueChoice is a row of the issue list. Worklog is nil when no time was logged on the issue today.
+type issueChoice struct {
+	Issue   Issue
+	Worklog *Worklog
+}
+
+// newIssueOptions lists every worklog of an issue separately, so that each one can be edited on its own.
+func newIssueOptions(issues []Issue, worklogs []*Worklog) []huh.Option[issueChoice] {
+	var options []huh.Option[issueChoice]
+	for _, issue := range issues {
+		issueWorklogs := findWorklogsByIssue(worklogs, issue)
+		if len(issueWorklogs) == 0 {
+			label := fmt.Sprintf("%-8s %-10s - %s", "", issue.Key, issue.Fields.Summary)
+			options = append(options, huh.NewOption(label, issueChoice{Issue: issue}))
+		}
+		for _, worklog := range issueWorklogs {
+			label := fmt.Sprintf("%-8s %-10s - %s",
+				FormatTimeSpent(worklog.TimeSpentSeconds), issue.Key, issue.Fields.Summary)
+			if len(issueWorklogs) > 1 && worklog.Description != "" {
+				label += " " + formatDescription(worklog.Description)
+			}
+			options = append(options, huh.NewOption(label, issueChoice{Issue: issue, Worklog: worklog}))
+		}
+	}
+	return options
+}
+
+func IssueWorklogForm(issues []Issue, worklogs []*Worklog) (issueChoice, string, string, error) {
+	chosen := issueChoice{}
 	timeSpent := ""
 	description := ""
 	descriptionInput := newDescriptionInput(&description)
@@ -68,23 +94,22 @@ func IssueWorklogForm(issues []Issue, worklogs []*Worklog) (Issue, string, strin
 		})
 	form := huh.NewForm(
 		huh.NewGroup(
-			huh.NewSelect[Issue]().
+			huh.NewSelect[issueChoice]().
 				Title("Choose issue").
 				Description(fmt.Sprintf("Time logged for today: %s", FormatTimeSpent(CalculateTimeSpent(worklogs)))).
-				Options(formOptions...).
-				Value(&chosenIssue).
-				Validate(func(issue Issue) error {
+				Options(newIssueOptions(issues, worklogs)...).
+				Value(&chosen).
+				Validate(func(choice issueChoice) error {
 					// it's more like a "prepare next input" function
 					timeSpent = ""
 					description = ""
-					worklog := findWorklogByIssue(worklogs, issue)
-					if worklog != nil {
-						timeSpent = FormatTimeSpent(worklog.TimeSpentSeconds)
-						description = worklog.Description
+					if choice.Worklog != nil {
+						timeSpent = FormatTimeSpent(choice.Worklog.TimeSpentSeconds)
+						description = choice.Worklog.Description
 					}
 					timeSpentInput.Value(&timeSpent)
 					descriptionInput.Value(&description)
-					timeSpentInput.Description(fmt.Sprintf("%s %s", chosenIssue.Key, chosenIssue.Fields.Summary))
+					timeSpentInput.Description(fmt.Sprintf("%s %s", choice.Issue.Key, choice.Issue.Fields.Summary))
 					return nil
 				}),
 		),
@@ -98,10 +123,10 @@ func IssueWorklogForm(issues []Issue, worklogs []*Worklog) (Issue, string, strin
 	form.WithKeyMap(customizedKeyMap)
 	err := form.Run()
 	if err != nil {
-		return chosenIssue, timeSpent, description, err
+		return chosen, timeSpent, description, err
 	}
 
-	return chosenIssue, timeSpent, description, nil
+	return chosen, timeSpent, description, nil
 }
 
 func InputTimeSpentForm(issue Issue, timeSpent, description string) (string, string, error) {

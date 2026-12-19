@@ -143,12 +143,15 @@ func fetchRecentIssues() ([]Issue, error) {
 	return recentIssues, nil
 }
 
-// saveIssueWorklog sets the time of today's worklog of the issue, or creates one if there is none.
-func saveIssueWorklog(issue Issue, timeSpent, description string) error {
-	if worklog := findWorklogByIssue(app.workLogs.logs, issue); worklog != nil {
-		return worklog.Update(timeSpent, description)
+// saveIssueWorklog sets the time of the chosen worklog, or logs time on the issue if it has none today.
+func saveIssueWorklog(choice issueChoice, timeSpent, description string) error {
+	if err := validateTimeSpent(timeSpent); err != nil {
+		return err
 	}
-	return issue.LogWork(app.time, timeSpent, description)
+	if choice.Worklog != nil {
+		return choice.Worklog.Update(timeSpent, description)
+	}
+	return choice.Issue.LogWork(app.time, timeSpent, description)
 }
 
 // withSpinner runs fn behind a spinner and returns its error, or the one of the spinner.
@@ -170,17 +173,17 @@ var IssuesCommand = &cli.Command{
 		if err != nil {
 			return err
 		}
-		issue, timeSpent, description, err := IssueWorklogForm(recentIssues, app.workLogs.logs)
+		choice, timeSpent, description, err := IssueWorklogForm(recentIssues, app.workLogs.logs)
 		if err != nil {
 			return err
 		}
 		err = withSpinner("Logging work...", func() error {
-			return saveIssueWorklog(issue, timeSpent, description)
+			return saveIssueWorklog(choice, timeSpent, description)
 		})
 		if err != nil {
 			return err
 		}
-		fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, issue.Key)
+		fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, choice.Issue.Key)
 		fmt.Printf("Time logged for today: %s\n", FormatTimeSpent(CalculateTimeSpent(app.workLogs.logs)))
 		return nil
 	},
@@ -205,6 +208,9 @@ func resolveLogArgs(arg0, arg1, gitIssueKey string) (issueKey, timeSpent string)
 
 // logTodaysWork loads today's worklogs first, so that time is added to an existing worklog of the issue.
 func logTodaysWork(issue Issue, timeSpent, description string) error {
+	if err := validateTimeSpent(timeSpent); err != nil {
+		return err
+	}
 	worklogs, err := GetWorklogs(DayRange(app.time))
 	if err != nil {
 		return err

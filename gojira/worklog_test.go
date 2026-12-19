@@ -170,7 +170,7 @@ func TestWorklogsIssues_IssuesOnDate(t *testing.T) {
 	})
 }
 
-func TestFindWorklogByIssueKey(t *testing.T) {
+func TestFindWorklogsByIssue(t *testing.T) {
 	worklogs := []*Worklog{
 		{Issue: struct {
 			Id int `json:"id"`
@@ -184,19 +184,19 @@ func TestFindWorklogByIssueKey(t *testing.T) {
 	}
 
 	t.Run("finds worklog by matching issue id", func(t *testing.T) {
-		result := findWorklogByIssue(worklogs, Issue{Id: "456"})
-		assert.NotNil(t, result)
-		assert.Equal(t, 456, result.Issue.Id)
-		assert.Equal(t, 1800, result.TimeSpentSeconds)
+		result := findWorklogsByIssue(worklogs, Issue{Id: "456"})
+		assert.Len(t, result, 1)
+		assert.Equal(t, 456, result[0].Issue.Id)
+		assert.Equal(t, 1800, result[0].TimeSpentSeconds)
 	})
 
 	t.Run("returns nil for non-existent issue", func(t *testing.T) {
-		result := findWorklogByIssue(worklogs, Issue{Id: "999"})
+		result := findWorklogsByIssue(worklogs, Issue{Id: "999"})
 		assert.Nil(t, result)
 	})
 
 	t.Run("returns nil for empty worklogs", func(t *testing.T) {
-		result := findWorklogByIssue([]*Worklog{}, Issue{Id: "123"})
+		result := findWorklogsByIssue([]*Worklog{}, Issue{Id: "123"})
 		assert.Nil(t, result)
 	})
 }

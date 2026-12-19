@@ -42,13 +42,14 @@ func TestIssuesCommandErrors(t *testing.T) {
 
 	t.Run("reports a failed update and keeps the logged time", func(t *testing.T) {
 		failing = "PUT /worklogs/7"
-		assert.Error(t, withSpinner("", func() error { return saveIssueWorklog(Issue{Id: "1"}, "2h", "") }))
+		logged := issueChoice{Issue: Issue{Id: "1"}, Worklog: app.workLogs.logs[0]}
+		assert.Error(t, withSpinner("", func() error { return saveIssueWorklog(logged, "2h", "") }))
 		assert.Equal(t, 3600, app.workLogs.logs[0].TimeSpentSeconds)
 	})
 
 	t.Run("reports a failed create", func(t *testing.T) {
 		failing = "POST /rest/api/2/issue/2/worklog"
-		assert.Error(t, saveIssueWorklog(Issue{Id: "2"}, "2h", ""))
+		assert.Error(t, saveIssueWorklog(issueChoice{Issue: Issue{Id: "2"}}, "2h", ""))
 		assert.Len(t, app.workLogs.logs, 1)
 	})
 
@@ -59,4 +60,20 @@ func TestIssuesCommandErrors(t *testing.T) {
 			assert.Error(t, err)
 		})
 	}
+}
+
+func TestNewIssueOptions(t *testing.T) {
+	first := &Worklog{TimeSpentSeconds: 1800, Description: "review"}
+	second := &Worklog{TimeSpentSeconds: 3600}
+	first.Issue.Id, second.Issue.Id = 1, 1
+
+	options := newIssueOptions([]Issue{{Id: "1", Key: "AB-1"}, {Id: "2", Key: "AB-2"}}, []*Worklog{first, second})
+
+	assert.Len(t, options, 3)
+	assert.Same(t, first, options[0].Value.Worklog)
+	assert.Contains(t, options[0].Key, "30m")
+	assert.Contains(t, options[0].Key, "(review)")
+	assert.Same(t, second, options[1].Value.Worklog)
+	assert.Contains(t, options[1].Key, "1h")
+	assert.Nil(t, options[2].Value.Worklog)
 }

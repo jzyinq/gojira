@@ -50,6 +50,14 @@ func TestLogTodaysWork(t *testing.T) {
 		assert.Len(t, app.workLogs.logs, 2)
 	})
 
+	for _, timeSpent := range []string{"", "nonsense", "1h nonsense", "0m"} {
+		t.Run("rejects time spent "+timeSpent, func(t *testing.T) {
+			requests = nil
+			assert.Error(t, logTodaysWork(Issue{Id: "123"}, timeSpent, "new"))
+			assert.Empty(t, requests)
+		})
+	}
+
 	t.Run("logs nothing when today's worklogs can't be loaded", func(t *testing.T) {
 		requests = nil
 		tempoStatus = http.StatusInternalServerError
