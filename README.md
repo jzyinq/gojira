@@ -133,13 +133,6 @@ export GOJIRA_JIRA_LOGIN=demo GOJIRA_JIRA_TOKEN=demo GOJIRA_JIRA_ACCOUNT_ID=demo
 go run . worklogs
 ```
 
-## Releasing
-
-1. Tag the commit on `master` with a semver version with a `v` prefix, and push the tag: `git tag v1.2.3 && git push origin v1.2.3`.
-2. The release workflow builds Linux and macOS binaries, sets the version shown by `gojira`,
-   and publishes a GitHub Release with generated notes.
-3. Edit the release description on GitHub to summarize the changes. It is the changelog.
-
 ## Changelog
 
 See [releases](https://github.com/jzyinq/gojira/releases).
