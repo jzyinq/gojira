@@ -191,6 +191,32 @@ func resolveLogArgs(arg0, arg1, gitIssueKey string) (issueKey, timeSpent string)
 	return gitIssueKey, arg0
 }
 
+// logTodaysWork loads today's worklogs first, so that time is added to an existing worklog of the issue.
+func logTodaysWork(issue Issue, timeSpent, description string) error {
+	worklogs, err := GetWorklogs(DayRange(app.time))
+	if err != nil {
+		return err
+	}
+	app.workLogs = worklogs
+	return issue.LogWork(app.time, timeSpent, description)
+}
+
+// logWorkToday logs time with a spinner and prints the result.
+func logWorkToday(issue Issue, timeSpent, description string) error {
+	var logErr error
+	err := spinner.New().Title("Logging work...").Action(func() {
+		logErr = logTodaysWork(issue, timeSpent, description)
+	}).Run()
+	if err != nil {
+		return err
+	}
+	if logErr != nil {
+		return logErr
+	}
+	fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, issue.Key)
+	return nil
+}
+
 var LogWorkCommand = &cli.Command{
 	Name:      "log",
 	Usage:     "Log work to specified issue",
@@ -222,14 +248,7 @@ var LogWorkCommand = &cli.Command{
 				return err
 			}
 		}
-		err = spinner.New().Title("Logging work...").Action(func() {
-			err = issue.LogWork(app.time, timeSpent, description)
-		}).Run()
-		if err != nil {
-			return err
-		}
-		fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, issue.Key)
-		return nil
+		return logWorkToday(issue, timeSpent, description)
 	},
 }
 
@@ -270,14 +289,7 @@ var GitOrIssueListAction = func(c *cli.Context) error {
 		if err != nil {
 			return nil
 		}
-		err = spinner.New().Title("Logging work...").Action(func() {
-			err = issue.LogWork(app.time, timeSpent, description)
-		}).Run()
-		if err != nil {
-			return err
-		}
-		fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, issue.Key)
-		return nil
+		return logWorkToday(issue, timeSpent, description)
 	}
 
 	err := IssuesCommand.Action(c)
