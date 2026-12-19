@@ -29,6 +29,10 @@ const (
 	envJiraToken       = "GOJIRA_JIRA_TOKEN" //nolint:gosec
 	envJiraAccountID   = "GOJIRA_JIRA_ACCOUNT_ID"
 	envTempoToken      = "GOJIRA_TEMPO_TOKEN" //nolint:gosec
+	envTempoURL        = "GOJIRA_TEMPO_URL"
+	envHolidaysURL     = "GOJIRA_HOLIDAYS_URL"
+	defaultTempoURL    = "https://api.tempo.io/4"
+	defaultHolidaysURL = "https://date.nager.at/api/v3/PublicHolidays"
 )
 
 func PrepareConfig() error {
@@ -53,6 +57,11 @@ func PrepareConfig() error {
 		return err
 	}
 
+	tempoUrl := os.Getenv(envTempoURL)
+	if tempoUrl == "" {
+		tempoUrl = defaultTempoURL
+	}
+
 	userConfig, err := LoadUserConfig()
 	if err != nil {
 		logrus.Warnf("failed to load user config: %v", err)
@@ -64,7 +73,7 @@ func PrepareConfig() error {
 		JiraLogin:             jiraLogin,
 		JiraToken:             jiraToken,
 		JiraAccountId:         jiraAccountId,
-		TempoUrl:              "https://api.tempo.io/4",
+		TempoUrl:              tempoUrl,
 		TempoToken:            tempoToken,
 		UpdateExistingWorklog: true,
 		ExcludedIssues:        userConfig.ExcludedIssues,
