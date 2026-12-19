@@ -184,19 +184,19 @@ func TestFindWorklogByIssueKey(t *testing.T) {
 	}
 
 	t.Run("finds worklog by matching issue id", func(t *testing.T) {
-		result := findWorklogByIssueKey(worklogs, "456")
+		result := findWorklogByIssue(worklogs, Issue{Id: "456"})
 		assert.NotNil(t, result)
 		assert.Equal(t, 456, result.Issue.Id)
 		assert.Equal(t, 1800, result.TimeSpentSeconds)
 	})
 
 	t.Run("returns nil for non-existent issue", func(t *testing.T) {
-		result := findWorklogByIssueKey(worklogs, "999")
+		result := findWorklogByIssue(worklogs, Issue{Id: "999"})
 		assert.Nil(t, result)
 	})
 
 	t.Run("returns nil for empty worklogs", func(t *testing.T) {
-		result := findWorklogByIssueKey([]*Worklog{}, "123")
+		result := findWorklogByIssue([]*Worklog{}, Issue{Id: "123"})
 		assert.Nil(t, result)
 	})
 }

@@ -158,7 +158,7 @@ var IssuesCommand = &cli.Command{
 			return err
 		}
 		err = spinner.New().Title("Logging work...").Action(func() {
-			worklog := findWorklogByIssueKey(app.workLogs.logs, issue.Key)
+			worklog := findWorklogByIssue(app.workLogs.logs, issue)
 			if worklog != nil {
 				err = worklog.Update(timeSpent, description)
 				return
@@ -228,7 +228,7 @@ var LogWorkCommand = &cli.Command{
 		if err != nil {
 			return err
 		}
-		fmt.Printf("Successfully logged %s to ticket %s ", timeSpent, issue.Key)
+		fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, issue.Key)
 		return nil
 	},
 }
@@ -276,7 +276,7 @@ var GitOrIssueListAction = func(c *cli.Context) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("Successfully logged %s to ticket %s ", timeSpent, issue.Key)
+		fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, issue.Key)
 		return nil
 	}
 

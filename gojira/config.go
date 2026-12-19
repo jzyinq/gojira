@@ -30,7 +30,9 @@ const (
 	envJiraAccountID   = "GOJIRA_JIRA_ACCOUNT_ID"
 	envTempoToken      = "GOJIRA_TEMPO_TOKEN" //nolint:gosec
 	envTempoURL        = "GOJIRA_TEMPO_URL"
+	envHolidaysURL     = "GOJIRA_HOLIDAYS_URL"
 	defaultTempoURL    = "https://api.tempo.io/4"
+	defaultHolidaysURL = "https://date.nager.at/api/v3/PublicHolidays"
 )
 
 func PrepareConfig() error {

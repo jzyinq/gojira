@@ -6,7 +6,18 @@ and [rivo/tview](https://github.com/rivo/tview)
 
 Part of [inq.pm](https://inq.pm).
 
-![Adding and editing work logs in the gojira worklogs screen](docs/worklogs.gif)
+![Adding, editing and deleting work logs in the gojira worklogs screen](docs/worklogs.gif)
+
+Colors in the calendar and the day total show how much time you logged:
+
+- 🟠 **orange**: less than 8h
+- 🟢 **green**: exactly 8h
+- 🔵 **blue**: overtime, more than 8h
+- 🔴 **red**: public holiday (calendar only), not counted as working time
+- ⚪ **white**: nothing logged, weekends are grey
+
+The month total uses the same colors, compared to the working hours up to today.
+Holidays are fetched for the country in your `LC_TIME`, e.g. `en_US.UTF-8`.
 
 ## Features
 
@@ -18,12 +29,11 @@ perform `gojira log ISSUE`, otherwise will display issues from `gojira issues` c
 `gojira issues`
 
 Displays issues you logged time on today and the last 10 updated issues assigned to you. Select one to log
-additional time spent on it.
+time on it, or to edit the time already logged today.
 
 `gojira worklogs`
 
-Full-screen view of your work logs, with a calendar and the total for the month. Days are colored by logged time:
-orange is under 8h, green is 8h, blue is over.
+Full-screen view of your work logs, with a calendar and the total for the month.
 
 | Key                              | Action                                              |
 |----------------------------------|-----------------------------------------------------|
@@ -118,6 +128,7 @@ Start it with `go run ./demo/mockapi`, then in another terminal:
 ```bash
 export GOJIRA_JIRA_INSTANCE_URL=http://127.0.0.1:8099
 export GOJIRA_TEMPO_URL=http://127.0.0.1:8099/tempo
+export GOJIRA_HOLIDAYS_URL=http://127.0.0.1:8099/holidays
 export GOJIRA_JIRA_LOGIN=demo GOJIRA_JIRA_TOKEN=demo GOJIRA_JIRA_ACCOUNT_ID=demo GOJIRA_TEMPO_TOKEN=demo
 go run . worklogs
 ```

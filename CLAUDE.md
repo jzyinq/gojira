@@ -40,7 +40,7 @@ Both are initialized after config loads in the `cli.Before` hook. Mocks live in 
 2. Issue details fetched from Jira and joined into `app.workLogsIssues` (`WorklogsIssues` struct)  
 3. Mutations (create/update/delete) call the appropriate API then update both slices via `app.mu.Lock()`
 
-**Config** (`config.go`): Loaded from env vars (`GOJIRA_JIRA_INSTANCE_URL`, `GOJIRA_JIRA_LOGIN`, `GOJIRA_JIRA_TOKEN`, `GOJIRA_JIRA_ACCOUNT_ID`, `GOJIRA_TEMPO_TOKEN`; optional `GOJIRA_TEMPO_URL` points at the mock API for demos). `UpdateExistingWorklog: true` by default — when logging to a ticket that already has a worklog today, time is summed rather than creating a new entry.
+**Config** (`config.go`): Loaded from env vars (`GOJIRA_JIRA_INSTANCE_URL`, `GOJIRA_JIRA_LOGIN`, `GOJIRA_JIRA_TOKEN`, `GOJIRA_JIRA_ACCOUNT_ID`, `GOJIRA_TEMPO_TOKEN`; optional `GOJIRA_TEMPO_URL` and `GOJIRA_HOLIDAYS_URL` point at the mock API for demos). `UpdateExistingWorklog: true` by default — when logging to a ticket that already has a worklog today, time is summed rather than creating a new entry.
 
 **TUI components** (all in `gojira/` package): `Calendar`, `Summary`, `DayView`, `LoaderView`, `ErrorView` — each implements a `tview` primitive. The `UserInterface` struct in `ui.go` assembles them into the grid.
 

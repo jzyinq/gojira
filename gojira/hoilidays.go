@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -61,7 +62,11 @@ func (h *Holiday) GetTime() (*time.Time, error) {
 
 func getHolidaysForCountry(countryCode string) (*Holidays, error) {
 	currentYear := time.Now().Year()
-	url := fmt.Sprintf("https://date.nager.at/api/v3/PublicHolidays/%d/%s", currentYear, countryCode)
+	baseURL := os.Getenv(envHolidaysURL)
+	if baseURL == "" {
+		baseURL = defaultHolidaysURL
+	}
+	url := fmt.Sprintf("%s/%d/%s", baseURL, currentYear, countryCode)
 	logrus.Infof("fetching holidays from url: %s", url)
 	resp, err := http.Get(url) //nolint:gosec
 	if err != nil {

@@ -29,6 +29,8 @@ record() { # tape, partially logged day
   docker run --rm --network none -v "$PWD:/vhs" -w /vhs --entrypoint bash \
     -e GOJIRA_JIRA_INSTANCE_URL=http://127.0.0.1:8099 \
     -e GOJIRA_TEMPO_URL=http://127.0.0.1:8099/tempo \
+    -e GOJIRA_HOLIDAYS_URL=http://127.0.0.1:8099/holidays \
+    -e LC_TIME=en_US.UTF-8 \
     -e GOJIRA_JIRA_LOGIN=demo@example.com \
     -e GOJIRA_JIRA_TOKEN=demo \
     -e GOJIRA_JIRA_ACCOUNT_ID=demo \

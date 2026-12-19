@@ -55,6 +55,7 @@ type server struct {
 	issues   []issue
 	worklogs []worklog
 	nextID   int
+	holiday  string
 }
 
 func main() {
@@ -73,11 +74,22 @@ func main() {
 
 func newServer(lastDay time.Time) *server {
 	s := &server{issues: sampleIssues(), nextID: 5000}
-	for day := lastDay.AddDate(0, -3, 0); day.Before(lastDay); day = day.AddDate(0, 0, 1) {
+	workdaysBack := 0
+	for day := lastDay.AddDate(0, 0, -1); day.After(lastDay.AddDate(0, -3, 0)); day = day.AddDate(0, 0, -1) {
 		if day.Weekday() == time.Saturday || day.Weekday() == time.Sunday {
 			continue
 		}
-		s.addEntries(day, sampleDays[day.YearDay()%len(sampleDays)])
+		workdaysBack++
+		switch workdaysBack {
+		case overtimeDaysBack:
+			s.addEntries(day, sampleOvertime)
+		case holidayDaysBack:
+			s.holiday = day.Format(dateLayout)
+		case shortDaysBack:
+			s.addEntries(day, sampleShortDay)
+		default:
+			s.addEntries(day, sampleDays[workdaysBack%len(sampleDays)])
+		}
 	}
 	s.addEntries(lastDay, sampleToday)
 	return s
@@ -110,6 +122,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /tempo/worklogs/user/{account}", s.listWorklogs)
 	mux.HandleFunc("PUT /tempo/worklogs/{id}", s.updateWorklog)
 	mux.HandleFunc("DELETE /tempo/worklogs/{id}", s.deleteWorklog)
+	// date.nager.at
+	mux.HandleFunc("GET /holidays/{year}/{country}", s.listHolidays)
 	return mux
 }
 
@@ -165,6 +179,12 @@ func (s *server) searchIssues(w http.ResponseWriter, r *http.Request) {
 		found = found[:limit]
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"issues": found, "total": len(found)})
+}
+
+func (s *server) listHolidays(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, []map[string]string{{
+		"date": s.holiday, "localName": "Demo Day", "name": "Demo Day", "countryCode": r.PathValue("country"),
+	}})
 }
 
 func (s *server) listWorklogs(w http.ResponseWriter, r *http.Request) {

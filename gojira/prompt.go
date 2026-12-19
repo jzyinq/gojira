@@ -45,7 +45,7 @@ func IssueWorklogForm(issues []Issue, worklogs []*Worklog) (Issue, string, strin
 	formOptions := make([]huh.Option[Issue], len(issues))
 	for i, issue := range issues {
 		timeSpent := ""
-		worklog := findWorklogByIssueKey(worklogs, issue.Key)
+		worklog := findWorklogByIssue(worklogs, issue)
 		if worklog != nil {
 			timeSpent = FormatTimeSpent(worklog.TimeSpentSeconds)
 		}
@@ -77,7 +77,7 @@ func IssueWorklogForm(issues []Issue, worklogs []*Worklog) (Issue, string, strin
 					// it's more like a "prepare next input" function
 					timeSpent = ""
 					description = ""
-					worklog := findWorklogByIssueKey(worklogs, issue.Key)
+					worklog := findWorklogByIssue(worklogs, issue)
 					if worklog != nil {
 						timeSpent = FormatTimeSpent(worklog.TimeSpentSeconds)
 						description = worklog.Description
