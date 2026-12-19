@@ -6,6 +6,8 @@ and [rivo/tview](https://github.com/rivo/tview)
 
 Part of [inq.pm](https://inq.pm).
 
+![Adding and editing work logs in the gojira worklogs screen](docs/worklogs.gif)
+
 ## Features
 
 `gojira`
@@ -15,22 +17,39 @@ perform `gojira log ISSUE`, otherwise will display issues from `gojira issues` c
 
 `gojira issues`
 
-Displays last 5 jira issues that were recently updated and are assigned to you. Select one to update worklog with
-additional time spent.
+Displays issues you logged time on today and the last 10 updated issues assigned to you. Select one to log
+additional time spent on it.
 
 `gojira worklogs`
 
-Displays today's work logs - select one to edit existing work log.
+Full-screen view of your work logs, with a calendar and the total for the month. Days are colored by logged time:
+orange is under 8h, green is 8h, blue is over.
 
-`gojira log ISSUE [TIME_SPENT]`
+| Key                              | Action                                              |
+|----------------------------------|-----------------------------------------------------|
+| `←` / `→`                        | previous / next day                                 |
+| `Shift` + `←` / `→`              | previous / next month                               |
+| `Tab`                            | switch between work logs and latest issues          |
+| `Enter`                          | edit the selected work log, or log time on an issue |
+| `Delete`                         | delete the selected work log                        |
+| `/`                              | search issues                                       |
+| `l`                              | show latest issues again                            |
+| `r`                              | refresh work logs                                   |
+| `Esc`                            | close a form, or exit                               |
 
-Adds or updates existing `ISSUE` work log with given `TIME_SPENT`. Is `TIME_SPENT` is not provided you will be prompted
+`gojira log [-m DESCRIPTION] [ISSUE] [TIME_SPENT]`
+
+Adds or updates existing `ISSUE` work log with given `TIME_SPENT`. If `TIME_SPENT` is not provided you will be prompted
 for it.
 
 - `ISSUE` could be straight Issue Key like `TICKET-999`, jira url
   like `https://instance.atlassian.net/browse/TICKET-999`
   or any other string containing single issue key. Uppercase is important!
+  Without it, the issue is taken from the git branch name.
 - `TIME_SPENT` accepts jira format like `1h30m / 2h 20m`.
+- `-m` sets the work log description. It has to come before `ISSUE`.
+
+![Logging time with gojira log and gojira issues](docs/log.gif)
 
 ## Installation
 
@@ -86,9 +105,22 @@ excludedIssues:
 make build   # build to dist/gojira
 make tests   # run tests with coverage
 make fixer   # run golangci-lint
+make demo    # record the GIFs in this README (needs docker)
 ```
 
 Debug logs are written to `/tmp/gojira.log`.
+
+### Trying it without a Jira account
+
+`demo/mockapi` is an in-memory Jira and Tempo API with made-up issues and work logs, also used for the GIFs above.
+Start it with `go run ./demo/mockapi`, then in another terminal:
+
+```bash
+export GOJIRA_JIRA_INSTANCE_URL=http://127.0.0.1:8099
+export GOJIRA_TEMPO_URL=http://127.0.0.1:8099/tempo
+export GOJIRA_JIRA_LOGIN=demo GOJIRA_JIRA_TOKEN=demo GOJIRA_JIRA_ACCOUNT_ID=demo GOJIRA_TEMPO_TOKEN=demo
+go run . worklogs
+```
 
 ## Releasing
 

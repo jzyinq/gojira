@@ -19,6 +19,7 @@ var gojiraEnvVars = []string{
 	envJiraToken,
 	envJiraAccountID,
 	envTempoToken,
+	envTempoURL,
 }
 
 // isolateGojiraEnv clears all GOJIRA env vars for the duration of the test,
@@ -85,6 +86,21 @@ func TestPrepareConfig(t *testing.T) { //nolint:funlen
 		assert.Equal(t, "test-tempo-token", Config.TempoToken)
 		assert.Equal(t, "https://api.tempo.io/4", Config.TempoUrl)
 		assert.True(t, Config.UpdateExistingWorklog)
+	})
+
+	t.Run("uses GOJIRA_TEMPO_URL when set", func(t *testing.T) {
+		isolateGojiraEnv(t, map[string]string{
+			envJiraInstanceURL: testJiraURL,
+			envJiraLogin:       testJiraEmail,
+			envJiraToken:       "test-jira-token",
+			envJiraAccountID:   "test-account-id",
+			envTempoToken:      "test-tempo-token",
+			envTempoURL:        "http://127.0.0.1:8099/tempo",
+		})
+		defer func() { Config = nil }()
+
+		assert.NoError(t, PrepareConfig())
+		assert.Equal(t, "http://127.0.0.1:8099/tempo", Config.TempoUrl)
 	})
 
 	t.Run("returns error when GOJIRA_JIRA_INSTANCE_URL is missing", func(t *testing.T) {
