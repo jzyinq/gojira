@@ -1,6 +1,7 @@
 package gojira
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -105,51 +106,67 @@ func NewWorklogIssues() error {
 	return nil
 }
 
+// fetchRecentIssues returns issues with time logged today followed by the latest updated ones, without duplicates.
+// It also loads today's worklogs into the app state.
+func fetchRecentIssues() ([]Issue, error) {
+	var issuesWithWorkLogs []Issue
+	var latestIssues JQLResponse
+	var worklogsErr, latestErr error
+	wg := sync.WaitGroup{}
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		app.workLogs, worklogsErr = GetWorklogs(DayRange(app.time))
+		if worklogsErr != nil {
+			return
+		}
+		issuesWithWorkLogs, worklogsErr = GetIssuesWithWorklogs(app.workLogs.logs)
+	}()
+	go func() {
+		defer wg.Done()
+		latestIssues, latestErr = app.jiraClient.GetLatestIssues()
+		logrus.Infof("Last tickets: %v", latestIssues.Issues)
+	}()
+	wg.Wait()
+	if err := errors.Join(worklogsErr, latestErr); err != nil {
+		return nil, err
+	}
+
+	var recentIssues []Issue
+	uniqueIssueKeys := map[string]bool{}
+	for _, issue := range append(issuesWithWorkLogs, latestIssues.Issues...) {
+		if !uniqueIssueKeys[issue.Key] {
+			uniqueIssueKeys[issue.Key] = true
+			recentIssues = append(recentIssues, issue)
+		}
+	}
+	return recentIssues, nil
+}
+
+// saveIssueWorklog sets the time of today's worklog of the issue, or creates one if there is none.
+func saveIssueWorklog(issue Issue, timeSpent, description string) error {
+	if worklog := findWorklogByIssue(app.workLogs.logs, issue); worklog != nil {
+		return worklog.Update(timeSpent, description)
+	}
+	return issue.LogWork(app.time, timeSpent, description)
+}
+
+// withSpinner runs fn behind a spinner and returns its error, or the one of the spinner.
+func withSpinner(title string, fn func() error) error {
+	var fnErr error
+	err := spinner.New().Title(title).Action(func() { fnErr = fn() }).Run()
+	return errors.Join(err, fnErr)
+}
+
 var IssuesCommand = &cli.Command{
 	Name:  "issues",
 	Usage: "Show recent issues",
 	Action: func(context *cli.Context) error {
 		var recentIssues []Issue
-		var err error
-		_ = spinner.New().Title("Fetching issues...").Action(func() {
-			var funcErr error
-			var issuesWithWorkLogs []Issue
-			var lastIssues []Issue
-			wg := sync.WaitGroup{}
-			wg.Add(2)
-			go func() {
-				defer wg.Done()
-				app.workLogs, err = GetWorklogs(DayRange(app.time))
-				if err != nil {
-					err = funcErr
-					return
-				}
-				issuesWithWorkLogs, funcErr = GetIssuesWithWorklogs(app.workLogs.logs)
-				if funcErr != nil {
-					err = funcErr
-					return
-				}
-			}()
-			go func() {
-				defer wg.Done()
-				lastTickets, funcErr := app.jiraClient.GetLatestIssues()
-				lastIssues = lastTickets.Issues
-				logrus.Infof("Last tickets: %v", lastIssues)
-				if funcErr != nil {
-					err = funcErr
-					return
-				}
-			}()
-			wg.Wait()
-			combinedIssues := append(issuesWithWorkLogs, lastIssues...)
-			uniqueIssueKeys := map[string]bool{}
-			for _, issue := range combinedIssues {
-				if _, value := uniqueIssueKeys[issue.Key]; !value {
-					uniqueIssueKeys[issue.Key] = true
-					recentIssues = append(recentIssues, issue)
-				}
-			}
-		}).Run()
+		err := withSpinner("Fetching issues...", func() (err error) {
+			recentIssues, err = fetchRecentIssues()
+			return err
+		})
 		if err != nil {
 			return err
 		}
@@ -157,14 +174,9 @@ var IssuesCommand = &cli.Command{
 		if err != nil {
 			return err
 		}
-		err = spinner.New().Title("Logging work...").Action(func() {
-			worklog := findWorklogByIssue(app.workLogs.logs, issue)
-			if worklog != nil {
-				err = worklog.Update(timeSpent, description)
-				return
-			}
-			err = issue.LogWork(app.time, timeSpent, description)
-		}).Run()
+		err = withSpinner("Logging work...", func() error {
+			return saveIssueWorklog(issue, timeSpent, description)
+		})
 		if err != nil {
 			return err
 		}
@@ -203,15 +215,11 @@ func logTodaysWork(issue Issue, timeSpent, description string) error {
 
 // logWorkToday logs time with a spinner and prints the result.
 func logWorkToday(issue Issue, timeSpent, description string) error {
-	var logErr error
-	err := spinner.New().Title("Logging work...").Action(func() {
-		logErr = logTodaysWork(issue, timeSpent, description)
-	}).Run()
+	err := withSpinner("Logging work...", func() error {
+		return logTodaysWork(issue, timeSpent, description)
+	})
 	if err != nil {
 		return err
-	}
-	if logErr != nil {
-		return logErr
 	}
 	fmt.Printf("Successfully logged %s to ticket %s\n", timeSpent, issue.Key)
 	return nil
