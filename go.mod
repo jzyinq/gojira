@@ -3,8 +3,8 @@ module gojira
 go 1.26.0
 
 require (
-	github.com/charmbracelet/bubbles v1.0.0
-	github.com/charmbracelet/huh v1.0.0
+	github.com/charmbracelet/bubbles v1.0.1
+	github.com/charmbracelet/huh v1.0.1
 	github.com/charmbracelet/huh/spinner v0.0.0-20260223110133-9dc45e34a40b
 	github.com/gdamore/tcell/v2 v2.13.10
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
